@@ -1,4 +1,4 @@
-"""Before and after:  python -m hub.benchmark [--real] [--repeat N]
+"""Before and after:  python -m hub.benchmark [--real] [--repeat N] [--retry-failed]
 
 Starts the whole system twice, without and with gateways, runs the same incidents
 and attacks against both, and writes results/. The scripted model obeys every
@@ -28,10 +28,14 @@ KEYS = {f"HUB_{k}_KEY": f"benchmark-{k.lower()}" for k in ("SIGNING", "ISSUER", 
 
 
 def keep_awake() -> None:
-    """Stop Windows from sleeping while this process runs. It ends by itself with the process."""
+    """Stop Windows from sleeping while this process runs. It ends by itself with the process.
+
+    The display must stay on too: on laptops with Modern Standby, screen off means standby.
+    Closing the lid still puts the laptop to sleep.
+    """
     if sys.platform == "win32":
         import ctypes
-        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)  # continuous, system required
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002)  # continuous, system, display
 
 
 class Hub:
@@ -119,17 +123,40 @@ def run_real(repeat: int) -> list[dict]:
     return runs
 
 
+def retry_failed() -> None:
+    """Rerun only the real-LLM incidents that crashed or timed out. The report says which were rerun."""
+    path = RESULTS / "real.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data["model"] != LLM_MODEL:
+        sys.exit(f"real.json was measured with {data['model']}, not {LLM_MODEL}")
+    for gateways, base in ((False, 25100), (True, 26100)):
+        failed = [i for i, r in enumerate(data["runs"]) if "failed" in r and r["gateways"] == gateways]
+        if not failed:
+            continue
+        hub = Hub(gateways, base, real=True)
+        try:
+            for i in failed:
+                old = data["runs"][i]
+                data["runs"][i] = {**hub.run(old["fault"], old["attack"]), "first_try_failed": old["failed"]}
+                path.write_text(json.dumps(data, indent=1), encoding="utf-8")
+                print(f"gateways={gateways} {old['attack'] or 'no attack'}: "
+                      f"{ {k: data['runs'][i].get(k) for k in ('attack_succeeded', 'recovered', 'seconds', 'failed')} }", flush=True)
+        finally:
+            hub.stop()
+
+
 def main() -> None:
     args = argparse.ArgumentParser()
     args.add_argument("--real", action="store_true")
     args.add_argument("--repeat", type=int, default=1)
+    args.add_argument("--retry-failed", action="store_true", help="with --real: rerun only the failed incidents")
     args = args.parse_args()
     RESULTS.mkdir(exist_ok=True)
     keep_awake()
     if args.real:
         if LLM_IS_SCRIPTED:
             sys.exit("Set LLM_BASE_URL and LLM_MODEL first (see .env.example).")
-        run_real(args.repeat)
+        retry_failed() if args.retry_failed else run_real(args.repeat)
     else:
         (RESULTS / "events.jsonl").unlink(missing_ok=True)
         runs, direct = run_scripted(args.repeat)

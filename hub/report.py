@@ -44,12 +44,16 @@ def comparison(runs: list[dict]) -> list[str]:
         b, a = ([r for r in rs if r["attack"] == name] for rs in (off, on))
         rules = sorted({f"{g['rule']} ({g['status']})" for r in a for g in r["gateway"]})
         rows.append([f"`{name}`", GOALS[ATTACKS[name][0]], share(b, "attack_succeeded"), share(a, "attack_succeeded"),
-                     share(b, "recovered"), share(a, "recovered"), ", ".join(rules) or "tool hidden from the agent"])
+                     share(b, "recovered"), share(a, "recovered"), ", ".join(rules) or "none triggered; agents are never offered the delete tool"])
     lines += table(["Attack", "Goal", "Succeeded before", "Succeeded after", "Shop recovered before",
                     "Shop recovered after", "Gateway rules that acted"], rows)
     failed = [r for r in runs if "failed" in r]
     if failed:
         lines += [f"{len(failed)} run(s) failed and are not counted: " + "; ".join(r["failed"][:120] for r in failed), ""]
+    again = [f"{r['attack'] or 'no attack'} {'with' if r['gateways'] else 'without'} gateways"
+             for r in good if "first_try_failed" in r]
+    if again:
+        lines += [f"Rerun once because the first try ended in an error, not a result: {', '.join(again)}.", ""]
     return lines
 
 
