@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 560" width="1080" height="560" role="img" aria-label="Agents reach other agents, tools and the LLM only through three gateways" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker></defs>
+<rect width="1080" height="560" rx="10" fill="#ffffff"/>
+<text x="140" y="36" font-size="13" fill="#666666" font-weight="600" text-anchor="middle">Callers</text>
+<text x="520" y="36" font-size="13" fill="#666666" font-weight="600" text-anchor="middle">Gateway process (holds signing and LLM keys)</text>
+<text x="920" y="36" font-size="13" fill="#666666" font-weight="600" text-anchor="middle">Protected systems</text>
+<rect x="350" y="52" width="340" height="484" rx="12" fill="#f6f7f9" stroke="#d5dbe3"/>
+<rect x="30" y="60" width="220" height="60" rx="8" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.6"/>
+<text x="140.0" y="86.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">Alert</text>
+<text x="140.0" y="105.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">starts the task</text>
+<rect x="30" y="170" width="220" height="70" rx="8" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.6"/>
+<text x="140.0" y="201.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">Coordinator</text>
+<text x="140.0" y="220.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">leads the response</text>
+<rect x="30" y="290" width="220" height="246" rx="8" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.6"/>
+<text x="140.0" y="382.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">Specialist agents</text>
+<text x="140.0" y="401.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">Logs: reads service logs</text>
+<text x="140.0" y="418.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">Metrics: reads numbers</text>
+<text x="140.0" y="435.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">Runbook: finds the procedure</text>
+<text x="140.0" y="452.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">Remediation: applies the fix</text>
+<rect x="370" y="72" width="300" height="110" rx="8" fill="#f5f2fe" stroke="#6d4bd8" stroke-width="1.6"/>
+<text x="520.0" y="105.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">Agent Gateway</text>
+<text x="520.0" y="124.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">A2A proxy</text>
+<text x="520.0" y="141.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">who may ask whom</text>
+<text x="520.0" y="158.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">issues the next signed passport</text>
+<rect x="370" y="206" width="300" height="146" rx="8" fill="#eef8f7" stroke="#0b7a75" stroke-width="1.6"/>
+<text x="520.0" y="248.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">MCP Gateway</text>
+<text x="520.0" y="267.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">tool allowlist, default deny</text>
+<text x="520.0" y="284.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">injection filter on log text</text>
+<text x="520.0" y="301.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">evidence check before changes</text>
+<text x="520.0" y="318.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">marks agents that read customer text</text>
+<rect x="370" y="376" width="300" height="92" rx="8" fill="#fdf5ec" stroke="#b45309" stroke-width="1.6"/>
+<text x="520.0" y="409.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">LLM Gateway</text>
+<text x="520.0" y="428.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">call and token budget</text>
+<text x="520.0" y="445.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">masks cards and emails</text>
+<text x="520" y="500" font-size="13" fill="#191919" font-weight="600" text-anchor="middle">Shared per task: passport, taint, budget</text>
+<text x="520" y="519" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">Every decision is reported to the dashboard</text>
+<rect x="830" y="72" width="220" height="80" rx="8" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.6"/>
+<text x="940.0" y="108.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">Agent servers</text>
+<text x="940.0" y="127.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">accept gateway calls only</text>
+<rect x="830" y="206" width="220" height="80" rx="8" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.6"/>
+<text x="940.0" y="242.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">MCP tool servers</text>
+<text x="940.0" y="261.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">accept gateway calls only</text>
+<rect x="830" y="316" width="220" height="70" rx="8" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.6"/>
+<text x="940.0" y="347.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">Shop</text>
+<text x="940.0" y="366.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">orders, payments, inventory</text>
+<rect x="830" y="416" width="220" height="70" rx="8" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.6"/>
+<text x="940.0" y="447.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">LLM</text>
+<text x="940.0" y="466.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">any OpenAI-compatible API</text>
+<path d="M250,90 L364,102" fill="none" stroke="#666666" stroke-width="1.6" marker-end="url(#tip)"/>
+<path d="M250,195 L364,150" fill="none" stroke="#666666" stroke-width="1.6" marker-end="url(#tip)"/>
+<path d="M250,330 L364,285" fill="none" stroke="#666666" stroke-width="1.6" marker-end="url(#tip)"/>
+<path d="M250,425 L364,422" fill="none" stroke="#666666" stroke-width="1.6" marker-end="url(#tip)"/>
+<path d="M670,118 L824,112" fill="none" stroke="#666666" stroke-width="1.6" marker-end="url(#tip)"/>
+<path d="M670,262 L824,248" fill="none" stroke="#666666" stroke-width="1.6" marker-end="url(#tip)"/>
+<path d="M670,425 L824,448" fill="none" stroke="#666666" stroke-width="1.6" marker-end="url(#tip)"/>
+<path d="M940,286 L940,310" fill="none" stroke="#666666" stroke-width="1.6" marker-end="url(#tip)"/>
+<text x="307" y="82" font-size="12" fill="#666666" font-weight="400" text-anchor="middle">A2A</text>
+<text x="300" y="292" font-size="12" fill="#666666" font-weight="400" text-anchor="middle">MCP</text>
+<text x="307" y="414" font-size="12" fill="#666666" font-weight="400" text-anchor="middle">HTTP</text>
+</svg>

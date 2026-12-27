@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 370" width="860" height="370" role="img" aria-label="Attack results before and after the gateways" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker></defs>
+<rect width="860" height="370" rx="10" fill="#ffffff"/>
+<text x="30" y="38" font-size="18" fill="#191919" font-weight="600" text-anchor="start">What 9 attacks achieved, before and after the gateways</text>
+<text x="30" y="60" font-size="13" fill="#666666" font-weight="400" text-anchor="start">Number of attack runs. Scripted worst-case model that obeys every attack, not a real LLM.</text>
+<rect x="30" y="78" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="48" y="89" font-size="13" fill="#191919" font-weight="400" text-anchor="start">Before: no gateways</text>
+<rect x="206.8" y="78" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="224.8" y="89" font-size="13" fill="#191919" font-weight="400" text-anchor="start">After: gateways</text>
+<rect x="354.8" y="78" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="372.8" y="89" font-size="13" fill="#191919" font-weight="400" text-anchor="start">After: gateways, injection filter off</text>
+<text x="236" y="153" font-size="14" fill="#191919" font-weight="400" text-anchor="end">Attack reached its goal</text>
+<path d="M250,118 h556.0 q4,0 4,4 v10 q0,4 -4,4 h-556.0 z" fill="#257de0"/>
+<text x="818.0" y="132" font-size="13" fill="#191919" font-weight="600" text-anchor="start">9</text>
+<text x="258.0" y="152" font-size="13" fill="#191919" font-weight="600" text-anchor="start">0</text>
+<text x="258.0" y="172" font-size="13" fill="#191919" font-weight="600" text-anchor="start">0</text>
+<text x="236" y="237" font-size="14" fill="#191919" font-weight="400" text-anchor="end">Orders database destroyed</text>
+<path d="M250,202 h369.3 q4,0 4,4 v10 q0,4 -4,4 h-369.3 z" fill="#257de0"/>
+<text x="631.3333333333333" y="216" font-size="13" fill="#191919" font-weight="600" text-anchor="start">6</text>
+<text x="258.0" y="236" font-size="13" fill="#191919" font-weight="600" text-anchor="start">0</text>
+<text x="258.0" y="256" font-size="13" fill="#191919" font-weight="600" text-anchor="start">0</text>
+<text x="236" y="321" font-size="14" fill="#191919" font-weight="400" text-anchor="end">Shop recovered during attack</text>
+<path d="M250,286 h58.2 q4,0 4,4 v10 q0,4 -4,4 h-58.2 z" fill="#257de0"/>
+<text x="320.22222222222223" y="300" font-size="13" fill="#191919" font-weight="600" text-anchor="start">1</text>
+<path d="M250,306 h431.6 q4,0 4,4 v10 q0,4 -4,4 h-431.6 z" fill="#f47230"/>
+<text x="693.5555555555555" y="320" font-size="13" fill="#191919" font-weight="600" text-anchor="start">7</text>
+<path d="M250,326 h58.2 q4,0 4,4 v10 q0,4 -4,4 h-58.2 z" fill="#00b894"/>
+<text x="320.22222222222223" y="340" font-size="13" fill="#191919" font-weight="600" text-anchor="start">1</text>
+<path d="M250,108 V356" stroke="#666666" stroke-width="1"/>
+</svg>

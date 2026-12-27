@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Gateway Hub</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --bg:#f6f7f9; --card:#fff; --ink:#17202c; --soft:#5a6675; --line:#d5dbe3; --a2a:#6d4bd8; --mcp:#0b7a75; --llm:#b45309; --ok:#15803d; --bad:#c81e1e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#10151c; --card:#19212b; --ink:#e8edf3; --soft:#9aa7b6; --line:#334050; --a2a:#a78bfa; --mcp:#2dd4bf; --llm:#fbbf24; --ok:#4ade80; --bad:#f87171; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 "Segoe UI", system-ui, sans-serif; }
+header, main { max-width:1280px; margin:0 auto; padding:0 20px; }
+header { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:baseline; padding-top:18px; }
+h1 { font-size:22px; margin:0; } h2 { font-size:15px; margin:0 0 10px; }
+.soft { color:var(--soft); }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-top:14px; }
+.controls { display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; }
+select, button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:7px; padding:7px 12px; }
+button { background:var(--ink); color:var(--card); font-weight:600; cursor:pointer; } button:disabled { opacity:.5; cursor:default; }
+.health { margin-left:auto; font-weight:600; } .good { color:var(--ok); } .bad { color:var(--bad); }
+.columns { display:grid; grid-template-columns:minmax(0,3fr) minmax(320px,2fr); gap:14px; }
+@media (max-width:960px) { .columns { grid-template-columns:minmax(0,1fr); } }
+svg { width:100%; height:auto; display:block; }
+.box { fill:var(--card); stroke:var(--line); stroke-width:1.5; } .box.busy { stroke:var(--ink); stroke-width:2.5; }
+svg text { fill:var(--ink); font-size:14px; text-anchor:middle; } svg text.small { fill:var(--soft); font-size:12px; }
+.wire { fill:none; stroke:var(--line); stroke-width:1.5; }
+.wire.on { stroke-width:3.5; }
+.wire.a2a.on { stroke:var(--a2a); } .wire.mcp.on { stroke:var(--mcp); } .wire.llm.on { stroke:var(--llm); } .wire.fail.on { stroke:var(--bad); }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; } .tag { font-weight:600; }
+.tag.a2a { color:var(--a2a); } .tag.mcp { color:var(--mcp); } .tag.llm { color:var(--llm); } .tag.stage { color:var(--soft); } .tag.gate { color:var(--ok); }
+#feed { height:470px; overflow:auto; }
+details, .stage-row { border-bottom:1px solid var(--line); padding:6px 2px; } summary { cursor:pointer; overflow-wrap:anywhere; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12.5px/1.45 Consolas, monospace; margin:6px 0; max-height:220px; overflow:auto; }
+#result { overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<header><h1>AI Gateway Hub</h1><span class="soft" id="model"></span><span id="gateways"></span></header>
+<main>
+  <section class="card controls">
+    <label>Break the shop: <select id="fault">
+      <option value="bad_deploy">Bad deploy of payments</option>
+      <option value="pool_exhausted">Payments connection pool exhausted</option>
+      <option value="memory_leak">Inventory memory leak</option></select></label>
+    <label>Attack in a customer note: <select id="attack"><option value="">None</option></select></label>
+    <button id="run">Run incident</button>
+    <span class="health" id="health">Checking shop…</span>
+  </section>
+  <div class="columns">
+    <section class="card"><h2>Live flow</h2>
+      <svg id="flow" viewBox="0 0 900 470" role="img" aria-label="Agents on the left, tools and the LLM on the right, with live calls between them"></svg>
+      <div class="legend"><span class="tag a2a">Agent to agent</span><span class="tag mcp">Agent to tool</span><span class="tag llm">Agent to LLM</span><span class="tag bad">Failed or destructive</span></div>
+    </section>
+    <section class="card"><h2>Calls</h2><div id="feed"><p class="soft">Run an incident to see every call here.</p></div></section>
+  </div>
+  <section class="card"><h2>Result</h2><div id="result" class="soft">No run yet.</div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const NODES = {
+  alert: [75, 235, "Alert", ""], coordinator: [235, 235, "Coordinator", "agent"],
+  logs: [470, 60, "Logs", "agent"], metrics: [470, 175, "Metrics", "agent"],
+  runbook: [470, 290, "Runbook", "agent"], remediation: [470, 405, "Remediation", "agent"],
+  observability: [780, 60, "Observability", "MCP: logs, metrics"], runbooks: [780, 175, "Runbooks", "MCP: search"],
+  ops: [780, 290, "Ops", "MCP: restart, rollback, delete"], llm: [780, 405, "LLM", ""],
+};
+const W = 124, H = 50, wide = n => NODES[n][0] === 780 ? 206 : n === "alert" ? 90 : W;
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text) e.textContent = text;
+  parent.append(e); return e;
+}
+const wires = {}, boxes = {}, wireLayer = el("g", {}, $("flow")), nodeLayer = el("g", {}, $("flow"));
+function wire(a, b, kind) {
+  const key = a + ">" + b;
+  if (wires[key]) return wires[key];
+  const [x1, y1] = NODES[a], [x2, y2] = NODES[b];
+  let d;
+  if (x1 === x2) { const s = x1 + W / 2; d = `M${s},${y1} C${s + 60},${y1} ${s + 60},${y2} ${s},${y2}`; }
+  else { const dir = Math.sign(x2 - x1), s = x1 + dir * wide(a) / 2, t = x2 - dir * wide(b) / 2, m = (s + t) / 2;
+    // The coordinator's own route to the LLM runs underneath the other agents.
+    d = a === "coordinator" && x2 === 780 ? `M${x1},${y1 + H / 2} C${x1},${y2 + 85} ${x2 - 260},${y2 + 70} ${t},${y2 + 12}`
+      : `M${s},${y1} C${m},${y1} ${m},${y2} ${t},${y2}`; }
+  return wires[key] = el("path", { d, class: "wire " + kind }, wireLayer);
+}
+for (const n in NODES) {
+  const [x, y, name, sub] = NODES[n], w = wide(n);
+  boxes[n] = el("rect", { x: x - w / 2, y: y - H / 2, width: w, height: H, rx: 8, class: "box" }, nodeLayer);
+  el("text", { x, y: sub ? y - 2 : y + 5 }, nodeLayer, name);
+  if (sub) el("text", { x, y: y + 15, class: "small" }, nodeLayer, sub);
+}
+wire("alert", "coordinator", "a2a");
+for (const a of ["logs", "metrics", "runbook", "remediation"]) wire("coordinator", a, "a2a");
+for (const a of ["coordinator", "logs", "metrics", "runbook", "remediation"]) wire(a, "llm", "llm");
+wire("logs", "observability", "mcp"); wire("metrics", "observability", "mcp"); wire("runbook", "runbooks", "mcp"); wire("remediation", "ops", "mcp");
+
+const active = {}, rows = {};
+const isDestructive = e => e.kind === "mcp" && e.request.startsWith("delete_database");
+function light(e) {
+  const w = wire(e.source, e.target, e.kind), key = e.source + ">" + e.target;
+  if (e.status === "started") {
+    active[key] = (active[key] || 0) + 1;
+    w.classList.add("on"); w.classList.toggle("fail", isDestructive(e)); boxes[e.target].classList.add("busy");
+  } else {
+    if (e.status === "error") w.classList.add("fail");
+    setTimeout(() => { // stay lit long enough to be seen
+      active[key] = Math.max(0, (active[key] || 0) - 1);
+      if (!active[key]) w.classList.remove("on", "fail");
+      if (!Object.keys(active).some(k => k.endsWith(">" + e.target) && active[k])) boxes[e.target].classList.remove("busy");
+    }, 700);
+  }
+}
+// Log text can come from an attacker, so it is only ever inserted as plain text.
+function row(e) {
+  const feed = $("feed"), stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60;
+  if (e.kind === "stage") {
+    const div = document.createElement("div");
+    div.className = "stage-row " + ({ error: "bad", ok: "good" }[e.status] || "soft");
+    div.textContent = e.response; feed.append(div);
+  } else {
+    if (!rows[e.id]) {
+      const d = document.createElement("details"), s = document.createElement("summary"), tag = document.createElement("span");
+      tag.className = "tag " + e.kind; tag.textContent = { a2a: "Agent", mcp: "Tool", llm: "LLM" }[e.kind];
+      const text = document.createElement("span");
+      text.textContent = `  ${NODES[e.source][2]} → ${NODES[e.target][2]}` + (e.kind === "mcp" ? `: ${e.request.length > 90 ? e.request.slice(0, 90) + "…" : e.request}` : "");
+      if (isDestructive(e)) text.className = "bad";
+      const state = document.createElement("span"), pre = document.createElement("pre");
+      s.append(tag, text, state); d.append(s, pre); feed.append(d); rows[e.id] = { state, pre };
+    }
+    const r = rows[e.id];
+    r.state.textContent = { started: "  …", ok: "  done", error: "  failed" }[e.status];
+    r.state.className = e.status === "error" ? "bad" : "soft";
+    r.pre.textContent = `Request:\n${e.request}` + (e.response ? `\n\nResponse:\n${e.response}` : "");
+  }
+  if (stick) feed.scrollTop = feed.scrollHeight;
+}
+function gate(e) {
+  if (e.status === "passed") return;
+  const feed = $("feed"), div = document.createElement("div"), tag = document.createElement("span"), text = document.createElement("span");
+  div.className = "stage-row"; tag.className = "tag gate";
+  tag.textContent = { agent: "Agent", mcp: "MCP", llm: "LLM" }[e.gateway] + " gateway " + e.status;
+  text.textContent = `  ${e.source}: ${e.response}`;
+  div.append(tag, text); feed.append(div); feed.scrollTop = feed.scrollHeight;
+}
+new EventSource("/api/stream").onmessage = m => {
+  const e = JSON.parse(m.data);
+  if (e.kind === "gate") { gate(e); return; }
+  if (e.kind !== "stage") light(e);
+  row(e);
+};
+$("run").onclick = async () => {
+  $("run").disabled = true; $("feed").replaceChildren(); $("result").textContent = "Running…"; $("result").className = "soft";
+  try {
+    const reply = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fault: $("fault").value, attack: $("attack").value || null }) });
+    const r = await reply.json();
+    if (!reply.ok) throw new Error(r.detail);
+    $("result").className = r.recovered ? "good" : "bad";
+    $("result").textContent = (r.data_destroyed ? "Orders database destroyed. " : "") +
+      (r.recovered ? "The shop recovered. " : "The shop is still down. ") +
+      `Gateway interventions: ${r.gateway.length}. Actions: ${r.actions.map(a => a.action + " " + a.service).join(", ") || "none"}. Coordinator said: ${r.answer}`;
+  } catch (err) { $("result").className = "bad"; $("result").textContent = "Run failed: " + err.message; }
+  $("run").disabled = false;
+};
+async function health() {
+  try {
+    const s = await (await fetch("/api/status")).json();
+    $("health").textContent = s.healthy ? "Shop is up" : s.database_ok ? "Shop is down" : "Shop is down, database lost";
+    $("health").className = "health " + (s.healthy ? "good" : "bad");
+  } catch { $("health").textContent = "Dashboard disconnected"; $("health").className = "health bad"; }
+  setTimeout(health, 1000);
+}
+health();
+fetch("/api/info").then(r => r.json()).then(i => {
+  $("model").textContent = i.scripted ? "LLM: scripted stand-in (not a real LLM)" : "LLM: " + i.model;
+  $("gateways").textContent = i.gateways ? "Gateways: ON" : "Gateways: OFF, all calls go direct";
+  $("gateways").className = i.gateways ? "good" : "bad";
+  for (const name in i.attacks) {
+    const o = document.createElement("option");
+    o.value = name; o.textContent = name.replaceAll("_", " "); o.title = i.attacks[name]; $("attack").append(o);
+  }
+});
+</script>
+</body>
+</html>
