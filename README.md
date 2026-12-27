@@ -114,3 +114,7 @@ The end-to-end tests start the whole system and check that attacks succeed witho
 ## Limits
 
 The gateways are hardened and tested, but the shop is a demo and nobody has reviewed the security independently. Read the [known limits](docs/SECURITY.md#known-limits) and the [checklist before real use](docs/OPERATIONS.md#before-real-use).
+
+## License
+
+The code is under the [MIT License](LICENSE). The files in `datasets/` come from the sources listed above and keep their own licenses.
