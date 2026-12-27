@@ -15,7 +15,8 @@ BASE = int(os.getenv("TEST_PORT_BASE", "17100"))  # change it to run test groups
 def running_hub(data_dir, **settings):
     dashboard = f"http://127.0.0.1:{BASE + 40}"
     env = {**os.environ, "HUB_PORT_BASE": str(BASE), "LLM_BASE_URL": "",
-           "HUB_DATA_DIR": str(data_dir), "HUB_CHILD": "0", **settings}
+           "HUB_DATA_DIR": str(data_dir), "HUB_CHILD": "0",
+           "HUB_DASHBOARD_PASSWORD": "", "HUB_DASHBOARD_BIND": "127.0.0.1", **settings}
     proc = subprocess.Popen([sys.executable, "run.py"], env=env, stdout=subprocess.PIPE, text=True)
     lines = []
     for line in proc.stdout:

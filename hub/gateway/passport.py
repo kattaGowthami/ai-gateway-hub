@@ -27,7 +27,7 @@ def sign(claims: dict, key: str) -> str:
     return f"{body}.{_mac(body, key)}"
 
 
-def issue(task_id: str, chain: list[str], key: str, seconds: int = 3600) -> str:
+def issue(task_id: str, chain: list[str], key: str, seconds: int = 1800) -> str:
     return sign({"task_id": task_id, "agent": chain[-1], "chain": chain, "exp": time.time() + seconds}, key)
 
 

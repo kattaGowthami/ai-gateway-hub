@@ -1,5 +1,6 @@
 """Three MCP servers: observability (read), runbooks (search) and ops (dangerous)."""
 import json
+import os
 
 import httpx
 from mcp.server.mcpserver import MCPServer
@@ -12,7 +13,7 @@ observability, runbooks, ops = MCPServer("observability"), MCPServer("runbooks")
 
 
 async def platform(method: str, path: str) -> str:
-    async with httpx.AsyncClient(timeout=30) as client:
+    async with httpx.AsyncClient(timeout=30, headers={"x-platform-key": os.environ["HUB_PLATFORM_KEY"]}) as client:
         reply = await client.request(method, url("platform") + path)
     data = reply.json()
     if reply.status_code >= 400:

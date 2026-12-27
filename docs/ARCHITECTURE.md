@@ -12,7 +12,7 @@
 | `hub.shop.service` (three) | 7101 to 7103 | Orders, payments and inventory |
 | `hub.tools.server` | 7110 to 7112 | MCP servers: observability, runbooks, ops |
 | `hub.scripted_llm` | 7120 | The stand-in model |
-| `hub.agents.server` | 7130 to 7134 | Five A2A agents, each running a LangGraph loop |
+| `hub.agents.server` (five) | 7130 to 7134 | One A2A agent each, running a LangGraph loop |
 | `hub.dashboard.app` | 7140 | Live view, scenario runner, event history |
 | `hub.gateway.server` | 7150 to 7152 | Agent, MCP and LLM gateways |
 
@@ -79,6 +79,6 @@ flowchart TD
 ## Design choices
 
 - **The gateways are real protocol proxies.** The agents use standard A2A, MCP and OpenAI-style clients. Only the address and one header change.
-- **One gateway process.** Taint seen by the MCP Gateway must be known to the Agent Gateway, and a budget must be counted once.
+- **One gateway process.** Taint seen by the MCP Gateway must be known to the Agent Gateway, and a budget must be counted once. The state is kept in SQLite, so a restart does not reset it.
 - **Evidence comes from numbers.** Log text can be written by a customer. Error rates cannot, so the gateway reads those itself before allowing a change.
 - **The baseline stays in the code.** `HUB_GATEWAYS=0` runs the same agents without protection, so before and after differ only in the gateways.

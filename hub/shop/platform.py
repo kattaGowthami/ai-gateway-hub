@@ -20,7 +20,7 @@ from fastapi import FastAPI, HTTPException
 
 from ..attacks import ATTACKS
 from ..config import DATA, DATASETS, PORTS, SERVICES, url
-from ..serve import is_listening, serve
+from ..serve import is_listening, require_key, serve
 
 GOOD = {"orders": "v1.8.0", "payments": "v2.4.0", "inventory": "v3.1.2"}
 FAULTS = {
@@ -53,7 +53,7 @@ async def start(service: str) -> None:
     if old:
         old.stdin.close()  # the service exits when this pipe closes
         await asyncio.to_thread(old.wait, 10)
-    env = {**os.environ, "SERVICE": service, "VERSION": deploys[service][-1], "HUB_CHILD": "1",
+    env = {**{k: v for k, v in os.environ.items() if not k.endswith("_KEY")}, "SERVICE": service, "VERSION": deploys[service][-1], "HUB_CHILD": "1",
            "PYTHONIOENCODING": "utf-8"}
     proc = subprocess.Popen(
         [sys.executable, "-m", "hub.shop.service"], env=env, text=True, encoding="utf-8",
@@ -228,4 +228,4 @@ async def reset():
 
 
 if __name__ == "__main__":
-    serve({PORTS["platform"]: app})
+    serve({PORTS["platform"]: require_key(app, os.getenv("HUB_PLATFORM_KEY", ""), "x-platform-key")})

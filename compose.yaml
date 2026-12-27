@@ -1,0 +1,24 @@
+# HUB_DASHBOARD_PASSWORD=... docker compose up --build
+# Only the dashboard port is published. Agents, tools, gateways and the shop stay inside the container.
+services:
+  hub:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports: ["127.0.0.1:7140:7140"]  # put a TLS reverse proxy in front to open it to a network
+    environment:
+      HUB_DASHBOARD_PASSWORD: ${HUB_DASHBOARD_PASSWORD:?set a dashboard password}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}  # Ollama on the host: http://host.docker.internal:11434/v1
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["data:/data"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    pids_limit: 400
+volumes:
+  data:

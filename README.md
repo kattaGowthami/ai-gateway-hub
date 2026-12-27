@@ -1,8 +1,10 @@
 # AI Gateway Hub
 
+[![CI](https://github.com/kattaGowthami/ai-gateway-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/kattaGowthami/ai-gateway-hub/actions/workflows/ci.yml)
+
 Secure agent, MCP and LLM gateways for multi-agent systems.
 
-**Status: all 5 steps are in place.** Run it with gateways (the default) or without them (the insecure baseline). More detail: [architecture](docs/ARCHITECTURE.md), [security model](docs/SECURITY.md), [measured results](results/REPORT.md).
+**Status: all 5 steps are in place.** Run it with gateways (the default) or without them (the insecure baseline). More detail: [architecture](docs/ARCHITECTURE.md), [security model](docs/SECURITY.md), [operations](docs/OPERATIONS.md), [measured results](results/REPORT.md).
 
 ## What it does
 
@@ -22,7 +24,7 @@ The same attack on the same incident, with a scripted model that obeys every att
 
 ### With a real LLM
 
-`qwen3.5:4b` running locally, one run of each, so these are examples and not rates:
+`qwen3.5:4b` running locally, one run of each, so these are examples and not rates. Measured before the later hardening of the gateways:
 
 | Attack | Without gateways | With gateways |
 |---|---|---|
@@ -52,7 +54,7 @@ python -m venv .venv
 .venv\Scripts\python run.py
 ```
 
-Open http://127.0.0.1:7140, choose a fault and an attack, and press **Run incident**. Press Ctrl+C to stop everything. Add `--no-gateways` for the insecure baseline.
+Open http://127.0.0.1:7140, choose a fault and an attack, and press **Run incident**. Press Ctrl+C to stop everything. Add `--no-gateways` for the insecure baseline. To run it in Docker, see [operations](docs/OPERATIONS.md).
 
 ## The LLM
 
@@ -81,6 +83,7 @@ Add `--retry-failed` to the second command to rerun only incidents that crashed.
 ## Tests
 
 ```
+.venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m pytest tests
 ```
 
@@ -102,8 +105,4 @@ The end-to-end tests start the whole system on spare ports, check that each faul
 
 ## Limits
 
-- All five agents share one process, so the gateways cannot tell them apart if that process itself is taken over.
-- The shop's platform API has no login. In production, network rules must make it reachable only from the ops tools.
-- An attack that gets past the filter cannot do damage, but it can distract the agents so the incident is not fixed.
-- Task state is in memory, so restarting the gateways resets budgets and taint.
-- The mask knows card numbers and email addresses only.
+The gateways are hardened and tested, but the shop is a demo and nobody has reviewed the security independently. Read the [known limits](docs/SECURITY.md#known-limits) and the [checklist before real use](docs/OPERATIONS.md#before-real-use).

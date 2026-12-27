@@ -1,4 +1,6 @@
-"""Serve each agent as its own A2A server, on its own port."""
+"""Serve one agent as its own process and A2A server:  python -m hub.agents.server logs"""
+import sys
+
 from a2a.helpers import get_message_text, new_text_message
 from a2a.server.agent_execution import AgentExecutor
 from a2a.server.request_handlers import DefaultRequestHandler
@@ -40,4 +42,7 @@ def build(name: str) -> Starlette:
 
 
 if __name__ == "__main__":
-    serve({PORTS[f"agent:{name}"]: only_gateway(build(name), "HUB_AGENT_KEY") for name in AGENTS})
+    name = sys.argv[1]
+    if name not in AGENTS:
+        sys.exit(f"unknown agent, expected one of {AGENTS}")
+    serve({PORTS[f"agent:{name}"]: only_gateway(build(name), "HUB_AGENT_KEY")})

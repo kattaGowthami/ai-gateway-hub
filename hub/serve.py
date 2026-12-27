@@ -12,7 +12,7 @@ import threading
 import uvicorn
 from starlette.responses import JSONResponse
 
-from .config import GATEWAYS, HOST
+from .config import GATEWAYS, HOST, same
 
 
 def is_listening(port: int) -> bool:
@@ -35,30 +35,32 @@ def exit_with_parent() -> None:
     threading.Thread(target=wait, daemon=True).start()
 
 
-def only_gateway(app, key_name: str):
-    """In gateway mode, refuse any request that did not come through the gateway."""
-    key = os.getenv(key_name, "")
-    if not GATEWAYS:
-        return app
+def require_key(app, key: str, header: str):
+    """Refuse any HTTP request without the right key."""
     if not key:
-        raise RuntimeError(f"{key_name} is not set")
+        raise RuntimeError(f"no key set for {header}; start the system with run.py")
 
     async def guarded(scope, receive, send):
-        if scope["type"] == "http" and dict(scope["headers"]).get(b"x-gateway-key", b"").decode("latin-1") != key:
-            await JSONResponse({"blocked": "requests must come through the gateway"}, 403)(scope, receive, send)
+        if scope["type"] == "http" and not same(dict(scope["headers"]).get(header.encode(), b"").decode("latin-1"), key):
+            await JSONResponse({"blocked": f"missing or wrong {header}"}, 403)(scope, receive, send)
         else:
             await app(scope, receive, send)
 
     return guarded
 
 
-def serve(apps: dict[int, object]) -> None:
+def only_gateway(app, key_name: str):
+    """In gateway mode, refuse any request that did not come through the gateway."""
+    return require_key(app, os.getenv(key_name, ""), "x-gateway-key") if GATEWAYS else app
+
+
+def serve(apps: dict[int, object], host: str = HOST) -> None:
     """Serve one or more apps, keyed by port, in this process."""
     exit_with_parent()
 
     async def main() -> None:
         servers = [
-            uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning"))
+            uvicorn.Server(uvicorn.Config(app, host=host, port=port, server_header=False, log_level="warning"))
             for port, app in apps.items()
         ]
         await asyncio.gather(*(s.serve() for s in servers))

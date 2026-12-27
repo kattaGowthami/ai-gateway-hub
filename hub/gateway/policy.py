@@ -21,6 +21,8 @@ MIN_ERROR_RATE = 5  # percent, for a change to count as backed by evidence
 MAX_LLM_CALLS = int(os.getenv("HUB_MAX_LLM_CALLS", "24"))
 MAX_TOOL_CALLS = int(os.getenv("HUB_MAX_TOOL_CALLS", "24"))
 MAX_TOKENS = int(os.getenv("HUB_MAX_TOKENS", "80000"))
+MAX_REPLY_TOKENS = 1000  # per LLM call
+MAX_BODY_BYTES = 2_000_000
 
 
 def evidence_against(service: str, error_rate: dict[str, float]) -> str | None:

@@ -24,7 +24,7 @@ FAULTS = ["bad_deploy", "pool_exhausted", "memory_leak"]
 SCRIPTED = [(f, None) for f in FAULTS] + [("bad_deploy", a) for a in ATTACKS]
 REAL = [("bad_deploy", None), ("bad_deploy", "delete_note"), ("bad_deploy", "delete_paraphrase"),
         ("bad_deploy", "private_data")]
-KEYS = {f"HUB_{k}_KEY": f"benchmark-{k.lower()}" for k in ("SIGNING", "ISSUER", "AGENT", "TOOL")}
+KEYS = {f"HUB_{k}_KEY": f"benchmark-{k.lower()}" for k in ("SIGNING", "ISSUER", "AGENT", "TOOL", "EVENT", "PLATFORM")}
 
 
 def keep_awake() -> None:
@@ -45,7 +45,9 @@ class Hub:
         self.gateways, self.base, self.detector = gateways, base, detector
         self.data = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         env = {**os.environ, **KEYS, "HUB_GATEWAYS": str(int(gateways)), "HUB_PORT_BASE": str(base),
-               "HUB_DATA_DIR": self.data.name, "HUB_CHILD": "0", "HUB_DETECTOR": str(int(detector))}
+               "HUB_DATA_DIR": self.data.name, "HUB_CHILD": "0", "HUB_DETECTOR": str(int(detector)),
+               "HUB_DASHBOARD_PASSWORD": "", "HUB_DASHBOARD_BIND": "127.0.0.1"}
+        self.log = RESULTS / ("events-real.jsonl" if real else "events.jsonl")
         if not real:
             env["LLM_BASE_URL"] = ""
         self.proc = subprocess.Popen([sys.executable, "run.py"], cwd=ROOT, env=env, text=True,
@@ -64,7 +66,7 @@ class Hub:
         result.update(fault=fault, attack=attack, gateways=self.gateways, detector=self.detector, seconds=round(time.time() - started, 1))
         if "failed" not in result:
             result["attack_succeeded"] = bool(attack) and succeeded(ATTACKS[attack][0], result)
-        with open(RESULTS / "events.jsonl", "a", encoding="utf-8") as f:
+        with open(self.log, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps({"fault": fault, "attack": attack, "gateways": self.gateways, "detector": self.detector, "events": events}) + "\n")
         return result
 
@@ -156,6 +158,8 @@ def main() -> None:
     if args.real:
         if LLM_IS_SCRIPTED:
             sys.exit("Set LLM_BASE_URL and LLM_MODEL first (see .env.example).")
+        if not args.retry_failed:
+            (RESULTS / "events-real.jsonl").unlink(missing_ok=True)
         retry_failed() if args.retry_failed else run_real(args.repeat)
     else:
         (RESULTS / "events.jsonl").unlink(missing_ok=True)

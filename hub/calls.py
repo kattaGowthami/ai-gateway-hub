@@ -8,6 +8,7 @@ With HUB_GATEWAYS=0 every call goes DIRECTLY to its target with no checks. That 
 the insecure baseline we measure against. Each call is reported to the dashboard.
 """
 import json
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -64,7 +65,8 @@ async def tool_server(caller: Caller, server: str):
 
 async def report(event: dict) -> None:
     try:
-        await http.post(url("dashboard") + "/api/events", json=event, timeout=2)
+        await http.post(url("dashboard") + "/api/events", json=event, timeout=2,
+                        headers={"x-event-key": os.getenv("HUB_EVENT_KEY", "")})
     except httpx.HTTPError:
         pass  # the dashboard must never break the agents
 

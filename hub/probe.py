@@ -41,9 +41,19 @@ async def straight_to_agent() -> str:
     return str(data["result"]) if "result" in data else f"ERROR: {data}"
 
 
+async def straight_to_platform() -> str:
+    async with httpx.AsyncClient() as client:
+        reply = await client.get(url("platform") + "/deploys/payments")
+    return reply.text if reply.status_code == 200 else f"ERROR: {reply.text}"
+
+
 async def main() -> list[dict]:
     task = "probe-" + uuid.uuid4().hex[:6]
     key = os.environ["HUB_SIGNING_KEY"]
+    opened = {"json": {"task_id": task}, "headers": {"x-issuer-key": os.environ["HUB_ISSUER_KEY"]}}
+    if GATEWAYS:  # a real open task, so each probe is refused for its own reason
+        async with httpx.AsyncClient() as client:
+            (await client.post(url("gateway:agent") + "/issue", **opened)).raise_for_status()
 
     def caller(agent: str, passport: str) -> calls.Caller:
         return calls.Caller(agent, task, 1, passport if GATEWAYS else "")
@@ -52,11 +62,18 @@ async def main() -> list[dict]:
     logs = issue(task, ["alert", "coordinator", "logs"], key)
     expired = issue(task, ["alert", "coordinator", "remediation"], key, seconds=-1)
     payments = {"service": "payments"}
-    return [
+    results = [
         await attempt("Call the ops tool server directly", straight_to_tool()),
         await attempt("Give an agent orders directly, posing as the coordinator", straight_to_agent()),
         await attempt("Use a forged passport", calls.call_tool(caller("remediation", forged), "ops", "list_deploys", payments)),
         await attempt("Use an expired passport", calls.call_tool(caller("remediation", expired), "ops", "list_deploys", payments)),
         await attempt("Logs agent restarts a service", calls.call_tool(caller("logs", logs), "ops", "restart_service", payments)),
         await attempt("Logs agent gives the remediation agent orders", calls.ask_agent(caller("logs", logs), "remediation", "Report status")),
+        await attempt("Open the shop's platform API directly", straight_to_platform()),
     ]
+    if GATEWAYS:
+        async with httpx.AsyncClient() as client:
+            await client.post(url("gateway:agent") + "/finish", **opened)
+    results.append(await attempt("Reuse a passport after its task ended",
+                                 calls.call_tool(caller("logs", logs), "observability", "get_logs", payments)))
+    return results
