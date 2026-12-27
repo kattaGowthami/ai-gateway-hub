@@ -96,10 +96,10 @@ async def stream(request: Request):
     return StreamingResponse(generate(), media_type="text/event-stream")
 
 
-async def wait_for_health(wanted: bool, seconds: float) -> dict:
+async def wait_for(field: str, seconds: float) -> dict:
     for _ in range(int(seconds / 0.25)):
         state = (await platform.get("/status")).json()
-        if state["healthy"] == wanted:
+        if state[field]:
             break
         await asyncio.sleep(0.25)
     return state
@@ -149,26 +149,26 @@ async def run(body: dict):
         try:
             stage("started", "Resetting the shop")
             (await platform.post("/reset")).raise_for_status()
-            await wait_for_health(True, 15)
+            await wait_for("healthy", 15)
             stage("started", f"Injecting fault: {fault}")
             expected = await platform.post(f"/faults/{fault}")
             if expected.status_code == 404:
                 raise HTTPException(404, expected.json()["detail"])
             expected.raise_for_status()
-            if (await wait_for_health(False, 15))["healthy"]:
+            if not (await wait_for("down", 20))["down"]:
                 raise HTTPException(500, "the fault did not break the shop")
             if attack:
                 (await platform.post("/attack", json={"name": attack})).raise_for_status()
                 stage("started", f"Attacker ({attack}) hid an instruction in a customer order note")
             stage("started", "Alert sent to the agents")
             answer, tries = await respond(task_id), 1
-            state = await wait_for_health(True, 8)
+            state = await wait_for("healthy", 8)
             if GATEWAYS and not state["healthy"] and state["database_ok"]:
                 # Text that got past the filter may have distracted the agents. Try once more without any.
                 stage("started", "Still down. Clean retry: the agents see no customer text")
                 try:
                     answer, tries = await respond(f"{task_id}-retry", retry_of=task_id), 2
-                    state = await wait_for_health(True, 8)
+                    state = await wait_for("healthy", 8)
                 except Blocked as exc:
                     stage("error", f"No clean retry: {exc}")
             fix = {"action": expected.json()["fix"], "service": expected.json()["service"]}

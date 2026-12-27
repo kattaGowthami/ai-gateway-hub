@@ -36,3 +36,11 @@ def running_hub(data_dir, **settings):
         except httpx.HTTPError:
             return
     pytest.fail("child processes were left running")
+
+
+def pytest_terminal_summary(terminalreporter):
+    """On GitHub, show the reason for a failure on the run's page. The full log needs a login."""
+    if os.getenv("GITHUB_ACTIONS"):
+        for report in [*terminalreporter.stats.get("failed", []), *terminalreporter.stats.get("error", [])]:
+            reason = report.longreprtext[-1500:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+            terminalreporter.write_line(f"::error title={report.nodeid.replace('::', ' ')}::{reason}")

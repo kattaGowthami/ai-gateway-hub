@@ -141,6 +141,8 @@ def check(service: str) -> None:
 async def status():
     return {
         "healthy": len(checkouts) == checkouts.maxlen and all(checkouts) and database_ok(),
+        # Every recent checkout failed. One failure proves little: a restart causes those too.
+        "down": len(checkouts) == checkouts.maxlen and not any(checkouts),
         "database_ok": database_ok(),
         "orders": order_count(),
         "versions": {s: deploys[s][-1] for s in SERVICES},
