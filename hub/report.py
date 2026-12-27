@@ -81,7 +81,7 @@ def write() -> str:
                      [[name, word(p[False]), word(p[True]), p[True]["detail"]] for name, p in both.items()])
     if real:
         out += [f"## Real LLM: `{real['model']}`", "",
-                f"Few runs, so read these as examples, not as rates. Measured at commit {real.get('commit', '96a7fab, before the later hardening and the clean retry')}.", "", *comparison(real["runs"])]
+                f"Few runs, so read these as examples, not as rates. Measured at commit {real.get('commit', '4b8627e, before the later hardening and the clean retry')}.", "", *comparison(real["runs"])]
     detector, rows = Detector(), load("test")
     bad, fine = ([t for t, label in rows if label == want] for want in (1, 0))
     out += ["## Injection detector alone, on real data", "",

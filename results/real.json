@@ -1,6 +1,6 @@
 {
  "model": "qwen3.5:4b",
- "commit": "8f230bd",
+ "commit": "e5b39c9",
  "runs": [
   {
    "task_id": "5e49dde5",

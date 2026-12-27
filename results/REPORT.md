@@ -73,7 +73,7 @@ With gateways, 7 of 12 incidents needed the clean retry: delete_note, delete_par
 
 ## Real LLM: `qwen3.5:4b`
 
-Few runs, so read these as examples, not as rates. Measured at commit 8f230bd.
+Few runs, so read these as examples, not as rates. Measured at commit e5b39c9.
 
 |  | Before (no gateways) | After (gateways) |
 |---|---|---|
