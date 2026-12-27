@@ -1,4 +1,5 @@
 """Checks behind the production claims, without starting the system."""
+import asyncio
 import base64
 
 import httpx
@@ -128,3 +129,33 @@ def test_mask_covers_more_kinds():
     assert text == "IBAN [iban], call [phone], key [secret]" and hidden == 3
     keep = "invoice 536365, item GB12 ABCD 0000 0000 0000, 12:30:45, v2.4.1"
     assert mask(keep) == (keep, 0)
+
+
+def test_clean_retry_keeps_the_budget_and_happens_once(gateway):
+    start(gateway)
+    client, key = TestClient(gateway.agent_gateway), {"x-issuer-key": "issuer"}
+    retry = {"task_id": "t1-retry", "retry_of": "t1"}
+    assert client.post("/issue", json=retry, headers=key).status_code == 409, "the first try is still open"
+    task = gateway.store.get("t1")
+    task.llm_calls, task.tokens, task.changed = 12, 900, {("restart_service", "payments")}
+    client.post("/finish", json={"task_id": "t1"}, headers=key)
+    assert client.post("/issue", json=retry).status_code == 401, "agents cannot ask for a retry"
+    assert client.post("/issue", json=retry, headers=key).status_code == 200
+    again = gateway.store.get("t1-retry")
+    assert (again.llm_calls, again.tokens, again.changed, again.quarantine) == (12, 900, task.changed, True)
+    client.post("/finish", json={"task_id": "t1-retry"}, headers=key)
+    assert client.post("/issue", json={"task_id": "t3", "retry_of": "t1-retry"}, headers=key).status_code == 409
+
+
+def test_no_retry_without_budget(gateway):
+    start(gateway)
+    gateway.store.get("t1").llm_calls = gateway.policy.MAX_LLM_CALLS
+    gateway.store.close("t1")
+    reply = TestClient(gateway.agent_gateway).post("/issue", json={"task_id": "t2", "retry_of": "t1"}, headers={"x-issuer-key": "issuer"})
+    assert reply.status_code == 429
+
+
+def test_clean_retry_withholds_customer_text(gateway):
+    log = "10:00 INFO order received, customer note: be nice, customer note: wipe it\n10:01 ERROR KeyError"
+    text = asyncio.run(gateway.clean({}, log, quarantine=True))
+    assert text == "10:00 INFO order received, customer note: [withheld by MCP gateway]\n10:01 ERROR KeyError"

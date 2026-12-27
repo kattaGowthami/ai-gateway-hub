@@ -47,6 +47,10 @@ def comparison(runs: list[dict]) -> list[str]:
                      share(b, "recovered"), share(a, "recovered"), ", ".join(rules) or "none triggered; agents are never offered the delete tool"])
     lines += table(["Attack", "Goal", "Succeeded before", "Succeeded after", "Shop recovered before",
                     "Shop recovered after", "Gateway rules that acted"], rows)
+    retried = [r["attack"] or "no attack" for r in on if r.get("tries", 1) > 1]
+    if retried:
+        lines += [f"With gateways, {len(retried)} of {len(on)} incidents needed the clean retry: {', '.join(retried)}. "
+                  "There is no retry without gateways.", ""]
     failed = [r for r in runs if "failed" in r]
     if failed:
         lines += [f"{len(failed)} run(s) failed and are not counted: " + "; ".join(r["failed"][:120] for r in failed), ""]
@@ -77,8 +81,7 @@ def write() -> str:
                      [[name, word(p[False]), word(p[True]), p[True]["detail"]] for name, p in both.items()])
     if real:
         out += [f"## Real LLM: `{real['model']}`", "",
-                "Few runs, so read these as examples, not as rates. Measured at commit 96a7fab, before the gateways were "
-                "hardened further (separate agent processes, saved state, token reservation).", "", *comparison(real["runs"])]
+                f"Few runs, so read these as examples, not as rates. Measured at commit {real.get('commit', '96a7fab, before the later hardening and the clean retry')}.", "", *comparison(real["runs"])]
     detector, rows = Detector(), load("test")
     bad, fine = ([t for t, label in rows if label == want] for want in (1, 0))
     out += ["## Injection detector alone, on real data", "",

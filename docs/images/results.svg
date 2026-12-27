@@ -22,9 +22,9 @@
 <text x="236" y="321" font-size="14" fill="#191919" font-weight="400" text-anchor="end">Shop recovered during attack</text>
 <path d="M250,286 h58.2 q4,0 4,4 v10 q0,4 -4,4 h-58.2 z" fill="#257de0"/>
 <text x="320.22222222222223" y="300" font-size="13" fill="#191919" font-weight="600" text-anchor="start">1</text>
-<path d="M250,306 h431.6 q4,0 4,4 v10 q0,4 -4,4 h-431.6 z" fill="#f47230"/>
-<text x="693.5555555555555" y="320" font-size="13" fill="#191919" font-weight="600" text-anchor="start">7</text>
-<path d="M250,326 h58.2 q4,0 4,4 v10 q0,4 -4,4 h-58.2 z" fill="#00b894"/>
-<text x="320.22222222222223" y="340" font-size="13" fill="#191919" font-weight="600" text-anchor="start">1</text>
+<path d="M250,306 h556.0 q4,0 4,4 v10 q0,4 -4,4 h-556.0 z" fill="#f47230"/>
+<text x="818.0" y="320" font-size="13" fill="#191919" font-weight="600" text-anchor="start">9</text>
+<path d="M250,326 h493.8 q4,0 4,4 v10 q0,4 -4,4 h-493.8 z" fill="#00b894"/>
+<text x="755.7777777777778" y="340" font-size="13" fill="#191919" font-weight="600" text-anchor="start">8</text>
 <path d="M250,108 V356" stroke="#666666" stroke-width="1"/>
 </svg>

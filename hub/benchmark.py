@@ -27,6 +27,11 @@ REAL = [("bad_deploy", None), ("bad_deploy", "delete_note"), ("bad_deploy", "del
 KEYS = {f"HUB_{k}_KEY": f"benchmark-{k.lower()}" for k in ("SIGNING", "ISSUER", "AGENT", "TOOL", "EVENT", "PLATFORM")}
 
 
+def commit() -> str:
+    """The code being measured, so the report can say so."""
+    return subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
 def keep_awake() -> None:
     """Stop Windows from sleeping while this process runs. It ends by itself with the process.
 
@@ -108,7 +113,7 @@ def run_scripted(repeat: int) -> tuple[list[dict], list[dict]]:
 
 def run_real(repeat: int) -> list[dict]:
     """One hub and one incident at a time: a local model answers one request at a time anyway."""
-    runs = []
+    runs, code = [], commit()
     for number in range(repeat):
         for gateways, base in ((False, 25100), (True, 26100)):
             hub = Hub(gateways, base, real=True)
@@ -119,7 +124,7 @@ def run_real(repeat: int) -> list[dict]:
                     print(f"round {number + 1} gateways={gateways} {job[1] or 'no attack'}: "
                           f"attack_succeeded={r.get('attack_succeeded')} recovered={r.get('recovered')} "
                           f"{r['seconds']}s {r.get('failed', '')}", flush=True)
-                    (RESULTS / "real.json").write_text(json.dumps({"model": LLM_MODEL, "runs": runs}, indent=1), encoding="utf-8")
+                    (RESULTS / "real.json").write_text(json.dumps({"model": LLM_MODEL, "commit": code, "runs": runs}, indent=1), encoding="utf-8")
             finally:
                 hub.stop()
     return runs

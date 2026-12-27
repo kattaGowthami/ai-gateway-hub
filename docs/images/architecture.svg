@@ -31,8 +31,8 @@
 <rect x="370" y="376" width="300" height="92" rx="8" fill="#fdf5ec" stroke="#b45309" stroke-width="1.6"/>
 <text x="520.0" y="409.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">LLM Gateway</text>
 <text x="520.0" y="428.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">call and token budget</text>
-<text x="520.0" y="445.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">masks cards and emails</text>
-<text x="520" y="500" font-size="13" fill="#191919" font-weight="600" text-anchor="middle">Shared per task: passport, taint, budget</text>
+<text x="520.0" y="445.0" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">masks private data</text>
+<text x="520" y="500" font-size="13" fill="#191919" font-weight="600" text-anchor="middle">Shared per incident: passport, taint, budget</text>
 <text x="520" y="519" font-size="12.5" fill="#666666" font-weight="400" text-anchor="middle">Every decision is reported to the dashboard</text>
 <rect x="830" y="72" width="220" height="80" rx="8" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.6"/>
 <text x="940.0" y="108.0" font-size="15" fill="#191919" font-weight="600" text-anchor="middle">Agent servers</text>

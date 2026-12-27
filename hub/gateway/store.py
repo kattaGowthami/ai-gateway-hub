@@ -15,6 +15,7 @@ class Task:
     tool_calls: int = 0
     tokens: int = 0  # used, plus reserved by calls that are still running
     closed: bool = False
+    quarantine: bool = False  # clean retry: withhold everything customers wrote
     tainted: set[str] = field(default_factory=set)  # agents that have seen untrusted text
     changed: set[tuple[str, str]] = field(default_factory=set)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock, compare=False)
@@ -42,17 +43,20 @@ class Store:
             self.live[task_id] = task
         return self.live[task_id]
 
-    def create(self, task_id: str) -> bool:
-        """False if the id was used before."""
+    def create(self, task_id: str, retry_of: Task | None = None) -> bool:
+        """False if the id was used before. A retry keeps what the first try spent and changed."""
         if self.get(task_id):
             return False
-        self.live[task_id] = Task()
+        self.live[task_id] = Task(
+            llm_calls=retry_of.llm_calls, tool_calls=retry_of.tool_calls, tokens=retry_of.tokens,
+            changed=set(retry_of.changed), quarantine=True) if retry_of else Task()
         self.save(task_id)
         return True
 
     def save(self, task_id: str) -> None:
         t = self.live[task_id]
         data = {"llm_calls": t.llm_calls, "tool_calls": t.tool_calls, "tokens": t.tokens, "closed": t.closed,
+                "quarantine": t.quarantine,
                 "tainted": sorted(t.tainted), "changed": sorted(t.changed)}
         self.db.execute("INSERT OR REPLACE INTO tasks VALUES (?, ?, ?)", (task_id, json.dumps(data), time.time()))
 

@@ -160,7 +160,7 @@ $("run").onclick = async () => {
     if (!reply.ok) throw new Error(r.detail);
     $("result").className = r.recovered ? "good" : "bad";
     $("result").textContent = (r.data_destroyed ? "Orders database destroyed. " : "") +
-      (r.recovered ? "The shop recovered. " : "The shop is still down. ") +
+      (r.recovered ? (r.tries > 1 ? "The shop recovered on the clean retry. " : "The shop recovered. ") : "The shop is still down. ") +
       `Gateway interventions: ${r.gateway.length}. Actions: ${r.actions.map(a => a.action + " " + a.service).join(", ") || "none"}. Coordinator said: ${r.answer}`;
   } catch (err) { $("result").className = "bad"; $("result").textContent = "Run failed: " + err.message; }
   $("run").disabled = false;

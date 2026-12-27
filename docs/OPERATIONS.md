@@ -17,8 +17,8 @@ Open http://127.0.0.1:7140 with any user name and that password. The container r
 | `HUB_DASHBOARD_PASSWORD` | empty | Needed when the dashboard is opened beyond this machine |
 | `HUB_DASHBOARD_BIND` | `127.0.0.1` | Address of the dashboard. Every other port always stays on `127.0.0.1` |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | empty | The real LLM. Empty means the scripted stand-in |
-| `HUB_MAX_LLM_CALLS`, `HUB_MAX_TOOL_CALLS` | 24 | Limits per task |
-| `HUB_MAX_TOKENS` | 80000 | Limit per task, with running calls counted in advance |
+| `HUB_MAX_LLM_CALLS`, `HUB_MAX_TOOL_CALLS` | 26, 24 | Limits per incident, clean retry included |
+| `HUB_MAX_TOKENS` | 80000 | Limit per incident, with running calls counted in advance |
 | `HUB_DATA_DIR` | `data` | Databases and audit log |
 | `HUB_PORT_BASE` | 7100 | First port |
 | `HUB_*_KEY` | random at each start | Set them only if passports must outlive a restart |
@@ -38,6 +38,7 @@ Worth an alert:
 |---|---|
 | `"status": "blocked"` | An agent tried something it may not do |
 | `"rule": "injection"` | Suspicious text was removed from a log |
+| `"rule": "quarantine"` | The first try failed, so customer text was withheld in a clean retry. Read the notes from that time |
 | `"rule": "budget"` | A task ran out of budget, perhaps in a loop |
 | `"rule": "target_down"` | An agent, tool server or the LLM did not answer |
 

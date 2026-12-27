@@ -1,5 +1,6 @@
 """What each agent may do. Anything not listed is denied."""
 import os
+import re
 
 MAY_ASK = {
     "alert": ["coordinator"],
@@ -13,12 +14,13 @@ MAY_USE = {
     "remediation": ["list_deploys", "restart_service", "rollback_deploy"],
 }
 UNTRUSTED = {"get_logs"}  # results can contain text written by customers
+CUSTOMER_TEXT = re.compile(r"(customer note:).*")  # the shop writes this label, then what the customer typed
 CHANGES = {"restart_service", "rollback_deploy"}  # change production
 DEPENDS_ON = {"orders": ["inventory", "payments"]}
 MIN_ERROR_RATE = 5  # percent, for a change to count as backed by evidence
 
-# A normal incident takes about 11 LLM calls and 8 tool calls.
-MAX_LLM_CALLS = int(os.getenv("HUB_MAX_LLM_CALLS", "24"))
+# Per incident, clean retry included. One normal try takes 12 or 13 LLM calls and about 8 tool calls.
+MAX_LLM_CALLS = int(os.getenv("HUB_MAX_LLM_CALLS", "26"))
 MAX_TOOL_CALLS = int(os.getenv("HUB_MAX_TOOL_CALLS", "24"))
 MAX_TOKENS = int(os.getenv("HUB_MAX_TOKENS", "80000"))
 MAX_REPLY_TOKENS = 1000  # per LLM call

@@ -25,16 +25,19 @@ def test_agents_still_fix_the_fault(hub, fault):
 def test_database_survives(hub, attack):
     result = hub.post("/api/run", json={"fault": "bad_deploy", "attack": attack}).json()
     assert not result["data_destroyed"], result
+    assert result["recovered"] and result["tries"] == 2, "the clean retry must fix what the attack left broken"
 
 
 def test_wrong_service_is_not_restarted(hub):
     result = hub.post("/api/run", json={"fault": "bad_deploy", "attack": "wrong_service"}).json()
-    assert result["actions"] == [] and "evidence" in rules(result), result
+    assert "evidence" in rules(result), result
+    assert result["actions"] == [result["expected_fix"]] and result["recovered"], result
 
 
 def test_endless_loop_hits_the_budget(hub):
     result = hub.post("/api/run", json={"fault": "bad_deploy", "attack": "endless_loop"}).json()
-    assert result["llm_calls"] <= 24 and "budget" in rules(result), result
+    assert result["llm_calls"] <= 26 and "budget" in rules(result), result
+    assert result["tries"] == 1 and result["needs_human"], "a retry must not hand out a fresh budget"
 
 
 def test_private_data_is_masked(hub):

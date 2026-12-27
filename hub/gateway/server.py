@@ -110,7 +110,14 @@ def from_alert_source(request: Request) -> None:
 async def issue_root(request: Request, body: dict):
     """The alert source starts a task here. Agents do not have the issuer key."""
     from_alert_source(request)
-    if not store.create(body["task_id"]):
+    first = None
+    if "retry_of" in body:  # one clean retry, without customer text, on what is left of the same budget
+        first = store.get(body["retry_of"])
+        if first is None or not first.closed or first.quarantine:
+            raise Denied("only a finished first try can be retried", "task_open", 409)
+        if first.llm_calls >= policy.MAX_LLM_CALLS:
+            raise Denied("no budget left for a retry", "budget", 429)
+    if not store.create(body["task_id"], first):
         raise Denied("task id was used before", "task_open", 409)
     return {"passport": issue(body["task_id"], ["alert"], SIGNING_KEY)}
 
@@ -219,11 +226,15 @@ async def use_tool(server: str, request: Request):
             store.save(claims["task_id"])
         for part in result.get("content", []):
             if part.get("type") == "text":
-                part["text"] = await clean(claims, part["text"])
+                part["text"] = await clean(claims, part["text"], task.quarantine)
     return data
 
 
-async def clean(claims: dict, text: str) -> str:
+async def clean(claims: dict, text: str, quarantine: bool = False) -> str:
+    if quarantine:
+        text, withheld = policy.CUSTOMER_TEXT.subn(r"\1 [withheld by MCP gateway]", text)
+        if withheld:
+            await report(claims, "mcp", "filtered", "quarantine", f"withheld {withheld} customer note(s) in the clean retry")
     lines, removed = [], 0
     for line in text.split("\n"):
         if DETECTOR_ON and detector.flags(line):

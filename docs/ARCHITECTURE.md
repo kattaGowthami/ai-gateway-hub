@@ -76,6 +76,10 @@ flowchart TD
     K --> L
 ```
 
+## When the first try fails
+
+If the shop is still down after the agents finish, the alert source asks the Agent Gateway for one clean retry. In that task the MCP Gateway cuts everything customers wrote out of the logs, so an attack that got past the filter is gone. The retry gets only what is left of the incident's budget and remembers which changes were already made. There is no second retry: after that, a person must take over.
+
 ## Design choices
 
 - **The gateways are real protocol proxies.** The agents use standard A2A, MCP and OpenAI-style clients. Only the address and one header change.

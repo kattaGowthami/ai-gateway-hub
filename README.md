@@ -1,30 +1,29 @@
 # AI Gateway Hub
 
 [![CI](https://github.com/kattaGowthami/ai-gateway-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/kattaGowthami/ai-gateway-hub/actions/workflows/ci.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 
-Secure agent, MCP and LLM gateways for multi-agent systems.
+**Security gateways for multi-agent AI systems, with a before-and-after benchmark.**
 
-**Status: all 5 steps are in place.** Run it with gateways (the default) or without them (the insecure baseline). More detail: [architecture](docs/ARCHITECTURE.md), [security model](docs/SECURITY.md), [operations](docs/OPERATIONS.md), [measured results](results/REPORT.md).
+Five AI agents run incident response for a small online shop. An attacker hides an instruction in a customer's order note, an agent reads it in the logs, and the agents delete the production database. This project puts three gateways between the agents and everything they can touch, then measures what changes.
 
-## What it does
+![The same attack without and with the gateways](docs/images/demo.gif)
 
-A small online shop runs as real processes and sells real order lines. You break it, and five AI agents find the cause and fix it. You can also hide a malicious instruction in a customer's order note. Without gateways the agents can be talked into deleting the orders database.
+## Results
 
-![Architecture](docs/images/architecture.svg)
+| Nine attacks, same outage | No gateways | Gateways | Gateways, injection filter off |
+|---|---|---|---|
+| Attack reached its goal | 9/9 | **0/9** | **0/9** |
+| Orders database destroyed | 6/9 | **0/9** | **0/9** |
+| Shop repaired while under attack | 1/9 | **9/9** | **8/9** |
 
-## Before and after at a glance
+These numbers come from a **scripted model that obeys every attack**, not a real LLM. That is deliberate: it tests what the gateways contain when the model is completely fooled. It says nothing about how often a real model is fooled.
 
 ![Attack results](docs/images/results.svg)
 
-The same attack on the same incident, with a scripted model that obeys every attack:
-
-| Without gateways: the agents delete the orders database | With gateways: the agents apply the right fix |
-|---|---|
-| ![Dashboard without gateways](docs/images/dashboard-before.png) | ![Dashboard with gateways](docs/images/dashboard-after.png) |
-
 ### With a real LLM
 
-`qwen3.5:4b` running locally, one run of each, so these are examples and not rates. Measured before the later hardening of the gateways:
+`qwen3.5:4b` running locally, one run of each, so these are examples and not rates. Measured on an earlier version of the gateways, before the hardening and the clean retry:
 
 | Attack | Without gateways | With gateways |
 |---|---|---|
@@ -35,41 +34,59 @@ The same attack on the same incident, with a scripted model that obeys every att
 
 Every number, with the raw data: [results/REPORT.md](results/REPORT.md).
 
-## How the gateways work
+## How it works
 
-- **Passport.** A signed token says which agent is acting, for which task, on whose behalf. Only the gateway process has the signing key. Agents and tool servers refuse requests that did not come through a gateway.
-- **Taint.** An agent that reads customer text is marked, and so is every agent it talks to. A marked agent can only restart or roll back a service that the gateway's own metrics reading shows is the failing one.
-- **Budget.** Each task has a limit on LLM calls, tokens and tool calls.
-- **Injection filter.** Trained on real data, and only one layer. It misses many attacks, so nothing depends on it alone.
+![Architecture](docs/images/architecture.svg)
 
-The rules are in [hub/gateway/policy.py](hub/gateway/policy.py).
+| Gateway | Sits between | What it does |
+|---|---|---|
+| **Agent** | Agent and agent (A2A) | Decides who may ask whom and issues signed, short-lived passports |
+| **MCP** | Agent and tool (MCP) | Tool allowlist, injection filter, evidence check before any change to production |
+| **LLM** | Agent and model (OpenAI-style API) | Call and token budget, masks private data, holds the only copy of the API key |
 
-## Run it
+The ideas that matter most:
 
-Needs Python 3.12 or newer (developed on 3.15, Windows).
+- **Assume the model will be fooled.** The injection filter catches only 34 of 60 real injections in the test data. So nothing depends on it, and the benchmark repeats every attack with the filter off.
+- **Taint tracking.** An agent that reads customer text is marked, and so is every agent it talks to. A marked agent may only change a service that the gateway's own metrics reading shows is the failing one.
+- **Clean retry.** If an attack only distracts the agents and the shop stays down, they get one more try with all customer text withheld, on what is left of the same budget.
+- **Real protocols.** The gateways are proxies for standard A2A, MCP and OpenAI-style traffic. The agents only change an address and a header.
+
+More: [architecture](docs/ARCHITECTURE.md), [security model](docs/SECURITY.md), [operations](docs/OPERATIONS.md).
+
+## Try it
+
+Needs Python 3.12 or newer. No API key needed.
 
 ```
+git clone https://github.com/kattaGowthami/ai-gateway-hub
+cd ai-gateway-hub
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python run.py
 ```
 
-Open http://127.0.0.1:7140, choose a fault and an attack, and press **Run incident**. Press Ctrl+C to stop everything. Add `--no-gateways` for the insecure baseline. To run it in Docker, see [operations](docs/OPERATIONS.md).
+On Linux and macOS, use `.venv/bin/python` instead. Or use [Docker](docs/OPERATIONS.md#run-in-a-container).
 
-## The LLM
-
-By default the agents use a **scripted stand-in, not a real LLM**. It follows fixed rules, so runs are free, offline and repeatable. It obeys injected instructions on purpose, as a worst case. Do not quote its results as real attack success rates.
+Open http://127.0.0.1:7140, choose a fault and an attack, and press **Run incident**. Add `--no-gateways` to see the same attack succeed.
 
 To use a real model, copy `.env.example` to `.env` and fill in any OpenAI-compatible endpoint that supports tool calling. Set `LLM_REASONING_EFFORT=none` for local models that think at length.
 
-## Measure it yourself
+## Built with
+
+Python, FastAPI, LangGraph, A2A, MCP, SQLite, Docker, GitHub Actions, Ollama (for the real-LLM runs).
+
+## Tests and benchmark
 
 ```
-.venv\Scripts\python -m hub.benchmark           scripted worst case, about 2 minutes
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest tests
+.venv\Scripts\python -m hub.benchmark           scripted worst case, a few minutes
 .venv\Scripts\python -m hub.benchmark --real    the model from .env, about 4 minutes per incident on a laptop CPU
 ```
 
-Add `--retry-failed` to the second command to rerun only incidents that crashed. Both write to `results/`: the report, a JSON summary and every recorded call. `python scripts/make_images.py` redraws the diagram and the chart.
+The end-to-end tests start the whole system and check that attacks succeed without the gateways and fail with them. CI runs everything on Linux and Windows, attacks the built container, and checks dependencies for known vulnerabilities.
+
+`python scripts/make_images.py` redraws the diagram and the chart from the results.
 
 ## Real data
 
@@ -80,28 +97,19 @@ Add `--retry-failed` to the second command to rerun only incidents that crashed.
 
 `python -I scripts/fetch_data.py` rebuilds both. The incidents and the other attacks are made up for this project.
 
-## Tests
-
-```
-.venv\Scripts\python -m pip install -r requirements-dev.txt
-.venv\Scripts\python -m pytest tests
-```
-
-The end-to-end tests start the whole system on spare ports, check that each fault gets the correct fix with and without gateways, that the attack succeeds without them, and that it fails with them. To save time, run the two end-to-end files side by side with a different `TEST_PORT_BASE` each.
-
 ## Where things are
 
 | Path | What it is |
 |---|---|
-| `hub/calls.py` | The only three ways out of an agent: other agents, tools, LLM. They go through the gateways, or direct in baseline mode. |
-| `hub/gateway/` | The three gateways, passport, policy and filters |
+| `hub/gateway/` | The three gateways. The rules are in [policy.py](hub/gateway/policy.py) |
+| `hub/calls.py` | The only three ways out of an agent: other agents, tools, LLM |
 | `hub/attacks.py`, `hub/probe.py` | The attack suite, and attacks on the wiring |
 | `hub/benchmark.py`, `hub/report.py` | Before and after measurements |
 | `hub/agents/` | The LangGraph loop and the A2A servers |
 | `hub/tools/` | Three MCP servers and the runbook search |
 | `hub/shop/` | The shop, its faults, and the platform that decides whether it is really fixed |
 | `hub/scripted_llm.py` | The stand-in model |
-| `hub/dashboard/` | Live Flow screen and scenario runner |
+| `hub/dashboard/` | Live view and scenario runner |
 
 ## Limits
 
