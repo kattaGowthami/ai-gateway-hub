@@ -29,7 +29,9 @@ KEYS = {f"HUB_{k}_KEY": f"benchmark-{k.lower()}" for k in ("SIGNING", "ISSUER", 
 
 def commit() -> str:
     """The code being measured, so the report can say so."""
-    return subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    git = lambda *args: subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    # Results do not count as a change: the benchmark itself rewrites them.
+    return git("rev-parse", "--short", "HEAD") + ("-dirty" if git("status", "--porcelain", "--", ".", ":!results") else "")
 
 
 def keep_awake() -> None:

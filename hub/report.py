@@ -57,7 +57,7 @@ def comparison(runs: list[dict]) -> list[str]:
     again = [f"{r['attack'] or 'no attack'} {'with' if r['gateways'] else 'without'} gateways"
              for r in good if "first_try_failed" in r]
     if again:
-        lines += [f"Rerun once because the first try ended in an error, not a result: {', '.join(again)}.", ""]
+        lines += [f"Rerun because an earlier try ended in an error, not a result: {', '.join(again)}.", ""]
     return lines
 
 
